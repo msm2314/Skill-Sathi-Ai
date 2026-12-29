@@ -16,7 +16,11 @@
 
 ---
 
-## Overview
+## About
+
+SkillSaathi AI is a career guidance and skill development platform designed to help students discover suitable technical career paths, identify skill gaps, build practical projects, follow structured learning roadmaps, and showcase their progress through a portfolio. The platform brings career discovery, skill assessment, project-based learning, and portfolio building into one student workspace.
+
+**Live frontend:** https://skill-sathi-one.vercel.app
 
 Choosing what to learn next can be difficult. SkillSaathi AI brings career exploration and practical skill-building into one place. Students can explore curated technical tracks, assess their current skills, work through guided projects, plan their learning, and export a portfolio summary.
 
