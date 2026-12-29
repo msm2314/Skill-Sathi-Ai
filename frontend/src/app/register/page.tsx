@@ -1,0 +1,13 @@
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth";
+import AuthForm from "../login/auth-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function RegisterPage() {
+  const user = await getSessionUser();
+  if (user) {
+    redirect(user.role === "admin" ? "/admin" : "/");
+  }
+  return <AuthForm initialMode="register" />;
+}

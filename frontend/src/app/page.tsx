@@ -1,10 +1,18 @@
+import { redirect } from "next/navigation";
 import Workspace from "./workspace";
 import type { Catalog } from "./catalog";
+import { getSessionUser } from "@/lib/auth";
+import { getBackendOrigin } from "@/lib/backend";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const origin = process.env.API_BASE_URL || "http://127.0.0.1:4000";
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/login");
+  }
+
+  const origin = getBackendOrigin();
   let catalog: Catalog;
   try {
     const response = await fetch(new URL("/api/catalog", origin), {
@@ -23,5 +31,5 @@ export default async function Home() {
       </main>
     );
   }
-  return <Workspace {...catalog} />;
+  return <Workspace {...catalog} user={user} />;
 }

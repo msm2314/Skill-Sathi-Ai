@@ -60,3 +60,4 @@ target/
 *.log
 *.pem
 *.key
+backend/data/

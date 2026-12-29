@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
+import type { AuthUser } from "@/lib/auth";
 import type { Catalog } from "./catalog";
 
 type Project = { checked: number[]; link: string };
@@ -9,7 +12,7 @@ type State = {
   experience: string;
   ratings: Record<string, number[]>;
   projects: Record<string, Project>;
-  weeks: Catalog["durations"][number];
+  weeks: number;
   plans: Record<string, number[]>;
   name: string;
   theme: "light" | "dark";
@@ -83,24 +86,37 @@ function safeLink(link: string) {
   }
 }
 
-export default function Workspace({ durations, levels, phases, tracks }: Catalog) {
+export default function Workspace({ durations, levels, phases, tracks, user }: Catalog & { user: AuthUser }) {
+  const router = useRouter();
   const state = read(useSyncExternalStore(subscribe, snapshot, () => null));
   const [interest, setInterest] = useState("");
   const [experience, setExperience] = useState("");
   const [notice, setNotice] = useState("");
+
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
   const track = tracks.find(({ id }) => id === state.track) ?? tracks[0];
-  const ratings = state.ratings[track.id] ?? track.skills.map(() => state.experience === "practicing" ? 1 : 0);
-  const score = Math.round(ratings.reduce((total, rating) => total + rating, 0) * 100 / (track.skills.length * 2));
+  const activeWeeks = durations.includes(state.weeks) ? state.weeks : (durations[0] ?? 4);
+  const defaultRating = state.experience === "practicing" ? 1 : 0;
+  const savedRatings = state.ratings[track.id] ?? [];
+  const ratings = track.skills.map((_, index) => savedRatings[index] ?? defaultRating);
+  const maxRating = Math.max(1, levels.length - 1);
+  const score = track.skills.length > 0
+    ? Math.round(ratings.reduce((total, rating) => total + rating, 0) * 100 / (track.skills.length * maxRating))
+    : 0;
   const priorities = track.skills.map((skill, index) => ({ skill, rating: ratings[index] }))
     .sort((first, second) => first.rating - second.rating);
-  const planKey = track.id + ":" + state.weeks;
+  const planKey = track.id + ":" + activeWeeks;
   const completed = state.plans[planKey] ?? [];
   const savedProjects = tracks.flatMap((item) => item.projects.flatMap((project, index) => {
     const id = item.id + ":" + index;
     return state.projects[id] ? [{ ...project, id, track: item.title, progress: state.projects[id] }] : [];
   }));
   const portfolio = savedProjects.filter((project) => project.progress.checked.length === project.milestones.length);
-  const portfolioSkills = track.skills.filter((_, index) => ratings[index] === 2);
+  const portfolioSkills = track.skills.filter((_, index) => ratings[index] === maxRating);
 
   function discover(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -125,7 +141,7 @@ export default function Workspace({ durations, levels, phases, tracks }: Catalog
       ...(portfolioSkills.length ? portfolioSkills.map((skill) => "- " + skill) : ["No skills marked yet."]),
       "", "## Completed projects", "",
       ...(portfolio.length ? portfolio.flatMap((project) => [
-        "### " + project.title, "", project.brief, "",
+        "### " + project.title, "", project.description || project.brief, "",
         ...project.milestones.map((milestone) => "- " + milestone),
         ...(safeLink(project.progress.link) ? ["", "Project link: " + safeLink(project.progress.link)] : []),
         "",
@@ -145,8 +161,18 @@ export default function Workspace({ durations, levels, phases, tracks }: Catalog
       <header className="header">
         <div className="container header-inner">
           <a className="brand" href="#main"><span className="brand-icon" aria-hidden="true">↗</span>SkillSaathi<span className="brand-ai">AI</span></a>
-          <nav aria-label="Main navigation">{sections.map(([id, label]) => <a href={"#" + id} key={id}>{label}</a>)}</nav>
-          <button className="theme-button" aria-label="Dark mode" aria-pressed={state.theme === "dark"} onClick={() => save((previous) => ({ ...previous, theme: previous.theme === "dark" ? "light" : "dark" }))}>{state.theme === "dark" ? "☀" : "☾"}</button>
+          <nav aria-label="Main navigation">
+            {sections.map(([id, label]) => <a href={"#" + id} key={id}>{label}</a>)}
+            {user.role === "admin" && <Link href="/admin" className="nav-admin">Admin</Link>}
+          </nav>
+          <div className="header-user">
+            <span className="user-pill" title={user.email}>
+              <strong>{user.name}</strong>
+              <small>{user.role}</small>
+            </span>
+            <button type="button" className="button secondary logout-btn" onClick={signOut}>Sign out</button>
+            <button className="theme-button" aria-label="Dark mode" aria-pressed={state.theme === "dark"} onClick={() => save((previous) => ({ ...previous, theme: previous.theme === "dark" ? "light" : "dark" }))}>{state.theme === "dark" ? "☀" : "☾"}</button>
+          </div>
         </div>
       </header>
       <main className="container" id="main">
@@ -162,7 +188,7 @@ export default function Workspace({ durations, levels, phases, tracks }: Catalog
             <div className="metric"><label htmlFor="hero-score">Skill readiness</label><strong>{score}%</strong></div>
             <progress id="hero-score" value={score} max={100} />
             <div className="metrics">
-              <div><strong>{state.weeks} weeks</strong><span>Roadmap</span></div>
+              <div><strong>{activeWeeks} weeks</strong><span>Roadmap</span></div>
               <div><strong>{savedProjects.length}</strong><span>Saved projects</span></div>
             </div>
           </div>
@@ -209,15 +235,17 @@ export default function Workspace({ durations, levels, phases, tracks }: Catalog
                   save((previous) => ({
                     ...previous, ratings: {
                       ...previous.ratings,
-                      [track.id]: (previous.ratings[track.id] ?? ratings).map((value, position) => position === index ? rating : value),
+                      [track.id]: track.skills.map((_, position) => position === index ? rating : (previous.ratings[track.id]?.[position] ?? ratings[position])),
                     },
                   }));
                 }}>{levels.map((level, value) => <option value={value} key={level}>{level}</option>)}</select>
-                <progress aria-label={skill + " readiness"} value={ratings[index]} max={2} />
+                <progress aria-label={skill + " readiness"} value={ratings[index]} max={maxRating} />
               </div>
             ))}
           </div>
-          <p className="hint">{priorities[0].rating === 2 ? "You’ve marked all four skills as ready to apply. Put them to work in a project." : "Start with " + priorities[0].skill + "."}</p>
+          {priorities.length > 0 && (
+            <p className="hint">{priorities[0].rating === maxRating ? "You’ve marked all skills as ready to apply. Put them to work in a project." : "Start with " + priorities[0].skill + "."}</p>
+          )}
         </section>
 
         <section className="section" id="projects">
@@ -227,17 +255,39 @@ export default function Workspace({ durations, levels, phases, tracks }: Catalog
             {track.projects.map((project, index) => {
               const id = track.id + ":" + index;
               return <article className="card project" key={id}>
-                <h3>{project.title}</h3><p>{project.brief}</p>
+                <h3>{project.title}</h3>
+                <p>{project.brief}</p>
+                {project.techStack && project.techStack.length > 0 && (
+                  <ul className="pills" aria-label="Tech stack">
+                    {project.techStack.map((tech) => <li key={tech}>{tech}</li>)}
+                  </ul>
+                )}
+                {project.description && (
+                  <details className="project-details">
+                    <summary>Full project description</summary>
+                    <p>{project.description}</p>
+                  </details>
+                )}
                 <button type="button" className="button secondary" disabled={Boolean(state.projects[id])} onClick={() => updateProject(id, (current) => current)}>{state.projects[id] ? "Saved to My Projects" : "Add project"}</button>
               </article>;
             })}
           </div>
           <h3 className="subheading">My Projects</h3>
-          {savedProjects.length === 0 && <p className="hint">Add a project to start tracking milestones.</p>}
+          {savedProjects.length === 0 && <p className="hint">Add a project to start tracking milestones and view its full specification.</p>}
           <div className="two-up">
             {savedProjects.map((project) => (
               <article className="card project" key={project.id}>
                 <div className="metric"><h4>{project.title}</h4><span>{project.progress.checked.length}/{project.milestones.length}</span></div>
+                <p className="project-brief">{project.brief}</p>
+                <div className="project-description-box">
+                  <span className="eyebrow">Full project description</span>
+                  <p>{project.description || project.brief}</p>
+                  {project.techStack && project.techStack.length > 0 && (
+                    <ul className="pills" aria-label="Tech stack">
+                      {project.techStack.map((tech) => <li key={tech}>{tech}</li>)}
+                    </ul>
+                  )}
+                </div>
                 <fieldset className="checklist">
                   <legend className="sr-only">{project.title} milestones</legend>
                   {project.milestones.map((milestone, index) => <label key={milestone}><input type="checkbox" checked={project.progress.checked.includes(index)} onChange={() => updateProject(project.id, (current) => ({ ...current, checked: toggle(current.checked, index) }))} />{milestone}</label>)}
@@ -262,28 +312,59 @@ export default function Workspace({ durations, levels, phases, tracks }: Catalog
 
         <section className="section" id="roadmap">
           <h2>Roadmap builder</h2>
-          <p className="intro">Plan your learning and check off each week as you go.</p>
+          <p className="intro">Plan your learning, open curated study resources for each week, and check off your progress.</p>
           <div className="card">
             <fieldset className="duration">
               <legend>Plan length</legend>
               {durations.map((weeks) => (
-                <label key={weeks}><input type="radio" name="weeks" checked={state.weeks === weeks} onChange={() => save((previous) => ({ ...previous, weeks }))} />{weeks} weeks</label>
+                <label key={weeks}><input type="radio" name="weeks" checked={activeWeeks === weeks} onChange={() => save((previous) => ({ ...previous, weeks }))} />{weeks} weeks</label>
               ))}
             </fieldset>
-            <div className="metric roadmap-progress"><label htmlFor="roadmap-progress">{track.title}</label><span>{completed.length}/{state.weeks} weeks complete</span></div>
-            <progress id="roadmap-progress" value={completed.length} max={state.weeks} />
+            <div className="metric roadmap-progress"><label htmlFor="roadmap-progress">{track.title}</label><span>{completed.length}/{activeWeeks} weeks complete</span></div>
+            <progress id="roadmap-progress" value={completed.length} max={activeWeeks} />
             <ol className="weeks">
-              {Array.from({ length: state.weeks }, (_, index) => {
-                const phaseLength = state.weeks / phases.length;
-                const phase = Math.floor(index / phaseLength);
-                const skill = track.skills[phase];
-                const [title, action] = phases[phase];
-                const focus = phaseLength === 1 ? title : [title, "Practice and review", "Apply and document"][index % phaseLength];
-                return <li key={index}>
-                  <label><input type="checkbox" checked={completed.includes(index)} onChange={() => save((previous) => ({
-                    ...previous, plans: { ...previous.plans, [planKey]: toggle(previous.plans[planKey] ?? [], index) },
-                  }))} /><span><small>Week {index + 1}</small><strong>{focus} · {skill}</strong><span>{action}</span></span></label>
-                </li>;
+              {Array.from({ length: activeWeeks }, (_, index) => {
+                const phaseCount = Math.max(1, phases.length);
+                const phaseLength = Math.max(1, activeWeeks / phaseCount);
+                const phase = Math.min(phaseCount - 1, Math.floor(index / phaseLength));
+                const skillIndex = phase % Math.max(1, track.skills.length);
+                const skill = track.skills[skillIndex] ?? track.title;
+                const [title, action] = phases[phase] ?? ["Learn & practice", "Study the core concepts and practice with exercises."];
+                const stepInPhase = index - Math.floor(phase * phaseLength);
+                const focus = phaseLength <= 1 ? title : [title, "Practice and review", "Apply and document"][stepInPhase % 3];
+                const weekResources = (track.resources?.[skillIndex] ?? []).filter((res) => Boolean(safeLink(res.url)));
+                return (
+                  <li key={index} className="week-card">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={completed.includes(index)}
+                        onChange={() => save((previous) => ({
+                          ...previous, plans: { ...previous.plans, [planKey]: toggle(previous.plans[planKey] ?? [], index) },
+                        }))}
+                      />
+                      <span>
+                        <small>Week {index + 1}</small>
+                        <strong>{focus} · {skill}</strong>
+                        <span>{action}</span>
+                      </span>
+                    </label>
+                    {weekResources.length > 0 && (
+                      <div className="week-resources">
+                        <span className="week-resources-label">Resources to learn:</span>
+                        <ul>
+                          {weekResources.map((res) => (
+                            <li key={res.url + res.title}>
+                              <a href={safeLink(res.url)} target="_blank" rel="noopener noreferrer">
+                                {res.title} ↗
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </li>
+                );
               })}
             </ol>
           </div>

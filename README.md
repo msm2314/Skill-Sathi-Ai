@@ -12,9 +12,15 @@ Recommendations use curated track data and self-assessments. The workspace saves
 
 ## Project layout
 
-- `frontend/` contains the Next.js app, workspace UI, browser storage, and portfolio export.
-- `backend/` contains the standalone Node.js HTTP API and curated tracks, projects, rating levels, and roadmap phases. `GET /api/catalog` returns the workspace catalog. `GET /health` reports service health.
+- `frontend/` contains the Next.js app, authentication pages (`/login`, `/register`), student workspace (`/`), admin dashboard (`/admin`), API proxy routes, browser storage, and portfolio export.
+- `backend/` contains the standalone Node.js HTTP API, role-based authentication (`/api/auth/*`), and curated tracks, learning resources, projects, rating levels, and roadmap phases. `GET /api/catalog` returns the workspace catalog, `GET /health` reports service health, and `/api/tracks*` + `/api/catalog/*` support admin management persisted to `backend/data/` (auto-seeded on startup).
 - `render.yaml` configures the backend as a Render web service.
+
+## Authentication & Roles
+
+- **Student** (`student@skillsaathi.ai` / `student123`): Accesses career discovery, skill gap analysis, Project Lab (with full project descriptions), weekly roadmap with learning resource links, and portfolio export.
+- **Admin** (`admin@skillsaathi.ai` / `admin123`): Full access to `/admin` to add, edit, and delete courses/languages, skills, weekly resource links, projects, and roadmap settings. New admin accounts can also register using the invite code (`ADMIN2026` by default, configurable via `ADMIN_INVITE_CODE`).
+- Set `AUTH_SECRET` and `ADMIN_INVITE_CODE` in your backend environment for production deployments.
 
 ## Run locally
 
