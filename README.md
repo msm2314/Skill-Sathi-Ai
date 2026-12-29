@@ -20,7 +20,7 @@
 
 SkillSaathi AI is a career guidance and skill development platform designed to help students discover suitable technical career paths, identify skill gaps, build practical projects, follow structured learning roadmaps, and showcase their progress through a portfolio. The platform brings career discovery, skill assessment, project-based learning, and portfolio building into one student workspace.
 
-**Live frontend:** https://skill-sathi-one.vercel.app
+**Live frontend:** https://skill-sathi-ai-ten.vercel.app
 
 Choosing what to learn next can be difficult. SkillSaathi AI brings career exploration and practical skill-building into one place. Students can explore curated technical tracks, assess their current skills, work through guided projects, plan their learning, and export a portfolio summary.
 
@@ -168,8 +168,8 @@ The admin area is available at `/admin`. Admin registration can use an invite co
 
 | Component | URL |
 | --- | --- |
-| Live application | [https://skill-sathi-one.vercel.app](https://skill-sathi-one.vercel.app) |
-| Login page | [https://skill-sathi-one.vercel.app/login](https://skill-sathi-one.vercel.app/login) |
+| Live application | [https://skill-sathi-ai-ten.vercel.app](https://skill-sathi-ai-ten.vercel.app) |
+| Login page | [https://skill-sathi-ai-ten.vercel.app/login](https://skill-sathi-ai-ten.vercel.app/login) |
 | Backend health check | [https://skill-sathi-api.onrender.com/health](https://skill-sathi-api.onrender.com/health) |
 
 The frontend is hosted on Vercel and uses the Render API. In Vercel, set the `API_BASE_URL` environment variable to `https://skill-sathi-api.onrender.com` for Production and Preview deployments.
