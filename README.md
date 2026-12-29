@@ -160,6 +160,16 @@ The admin area is available at `/admin`. Admin registration can use an invite co
 
 > **Security:** These are demo credentials, not production credentials. Before deploying publicly, configure a strong, unique `AUTH_SECRET` and a private `ADMIN_INVITE_CODE` in the backend environment. Do not reuse the documented demo passwords or default invite code for a public deployment.
 
+## Live deployment
+
+| Component | URL |
+| --- | --- |
+| Live application | [https://skill-sathi-one.vercel.app](https://skill-sathi-one.vercel.app) |
+| Login page | [https://skill-sathi-one.vercel.app/login](https://skill-sathi-one.vercel.app/login) |
+| Backend health check | [https://skill-sathi-api.onrender.com/health](https://skill-sathi-api.onrender.com/health) |
+
+The frontend is hosted on Vercel and uses the Render API. In Vercel, set the `API_BASE_URL` environment variable to `https://skill-sathi-api.onrender.com` for Production and Preview deployments.
+
 ## Deployment
 
 The repository includes a `render.yaml` Blueprint for the backend.
