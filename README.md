@@ -168,8 +168,7 @@ The admin area is available at `/admin`. Admin registration can use an invite co
 
 | Component | URL |
 | --- | --- |
-| Live application | [https://skill-sathi-ai-ten.vercel.app](https://skill-sathi-ai-ten.vercel.app) |
-| Login page | [https://skill-sathi-ai-ten.vercel.app/login](https://skill-sathi-ai-ten.vercel.app/login) |
+| Live application | [https://skill-sathi-ai-ten.vercel.app](https://skill-sathi-one.vercel.app) |
 | Backend health check | [https://skill-sathi-api.onrender.com/health](https://skill-sathi-api.onrender.com/health) |
 
 The frontend is hosted on Vercel and uses the Render API. In Vercel, set the `API_BASE_URL` environment variable to `https://skill-sathi-api.onrender.com` for Production and Preview deployments.
